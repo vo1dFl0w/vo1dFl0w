@@ -1,0 +1,1430 @@
+{
+  "info": {
+    "name": "auth-service (data-driven)",
+    "description": "Data-driven тесты [auth-service](https://github.com/vo1dFl0w/auth-service).\n\nКейсы хранятся в переменных коллекции `<эндпоинт>_positive` и `<эндпоинт>_negative`. Pre-request берёт кейс по индексу `test_case_idx`, post-response сверяет ответ с `expected` и запускает следующий кейс.\n\nЕсли падает кейс с `is_smoke: true`, остальные кейсы этой таблицы пропускаются.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "POST /auth/register",
+      "item": [
+        {
+          "name": "/auth/register (positive)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('register_positive'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы и готовит поля тела запроса.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('email', pm.variables.replaceIn(JSON.stringify(tc.email)));",
+                  "  pm.variables.set('password', pm.variables.replaceIn(JSON.stringify(tc.password)));",
+                  "};",
+                  "",
+                  "setCaseVariables();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('register_positive'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "const stopExecution = Boolean(tc.is_smoke) && pm.response.code !== tc.expected.status;",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.fields) {",
+                  "  pm.test(`[${tc.name_test}] Поля ответа: ${tc.expected.fields.join(', ')}`, () => {",
+                  "    pm.expect(Object.keys(pm.response.json())).to.have.members(tc.expected.fields);",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length && !stopExecution) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Кейсы: переменная `register_positive`, файл `test-data/register_positive.json`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {{email}},\n  \"password\": {{password}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "/auth/register (negative)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('register_negative'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы и готовит поля тела запроса.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('email', pm.variables.replaceIn(JSON.stringify(tc.email)));",
+                  "  pm.variables.set('password', pm.variables.replaceIn(JSON.stringify(tc.password)));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "// Перед первым кейсом создаём тестового пользователя, остальные кейсы используют его же.",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, setCaseVariables);",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('register_negative'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.error) {",
+                  "  pm.test(`[${tc.name_test}] Ожидаемая ошибка: ${tc.expected.error}`, () => {",
+                  "    pm.expect(pm.response.json().message).to.equal(tc.expected.error);",
+                  "  });",
+                  "} else {",
+                  "  // Ошибки формата запроса и токена сервис отдаёт в поле error_message.",
+                  "  pm.test(`[${tc.name_test}] В ответе есть текст ошибки`, () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Кейсы: переменная `register_negative`, файл `test-data/register_negative.json`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {{email}},\n  \"password\": {{password}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "POST /auth/login",
+      "item": [
+        {
+          "name": "/auth/login (positive)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('login_positive'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы и готовит поля тела запроса.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('email', pm.variables.replaceIn(JSON.stringify(tc.email)));",
+                  "  pm.variables.set('password', pm.variables.replaceIn(JSON.stringify(tc.password)));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "// Перед первым кейсом создаём тестового пользователя, остальные кейсы используют его же.",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, setCaseVariables);",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('login_positive'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "const stopExecution = Boolean(tc.is_smoke) && pm.response.code !== tc.expected.status;",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.fields) {",
+                  "  pm.test(`[${tc.name_test}] Поля ответа: ${tc.expected.fields.join(', ')}`, () => {",
+                  "    pm.expect(Object.keys(pm.response.json())).to.have.members(tc.expected.fields);",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length && !stopExecution) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Кейсы: переменная `login_positive`, файл `test-data/login_positive.json`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {{email}},\n  \"password\": {{password}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "/auth/login (negative)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('login_negative'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы и готовит поля тела запроса.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('email', pm.variables.replaceIn(JSON.stringify(tc.email)));",
+                  "  pm.variables.set('password', pm.variables.replaceIn(JSON.stringify(tc.password)));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "// Перед первым кейсом создаём тестового пользователя, остальные кейсы используют его же.",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, setCaseVariables);",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('login_negative'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.error) {",
+                  "  pm.test(`[${tc.name_test}] Ожидаемая ошибка: ${tc.expected.error}`, () => {",
+                  "    pm.expect(pm.response.json().message).to.equal(tc.expected.error);",
+                  "  });",
+                  "} else {",
+                  "  // Ошибки формата запроса и токена сервис отдаёт в поле error_message.",
+                  "  pm.test(`[${tc.name_test}] В ответе есть текст ошибки`, () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Кейсы: переменная `login_negative`, файл `test-data/login_negative.json`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {{email}},\n  \"password\": {{password}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "GET /auth/me",
+      "item": [
+        {
+          "name": "/auth/me (positive)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('me_positive'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "const encode = data => btoa(JSON.stringify(data)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');",
+                  "const payload = encode({",
+                  "  sub: '123e4567-e89b-12d3-a456-426655440000',",
+                  "  exp: Math.floor(Date.now() / 1000) + 900",
+                  "});",
+                  "pm.variables.set('forged_jwt', `${encode({ alg: 'HS256', typ: 'JWT' })}.${payload}.${encode('fake-signature')}`);",
+                  "pm.variables.set('unsigned_jwt', `${encode({ alg: 'none', typ: 'JWT' })}.${payload}.`);",
+                  "",
+                  "if (tc.authorization === null) {",
+                  "  pm.request.headers.remove('Authorization');",
+                  "}",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы в заголовок Authorization.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('authorization', pm.variables.replaceIn(tc.authorization || ''));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "const getRefreshToken = res => ((res.headers.get('Set-Cookie') || '').match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "// Перед первым кейсом создаём пользователя и входим, остальные кейсы используют ту же сессию.",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, () => {",
+                  "    sendCredentials('login', 200, res => {",
+                  "      pm.collectionVariables.set('access_token', res.json().access_token);",
+                  "      pm.collectionVariables.set('session_refresh_token', getRefreshToken(res));",
+                  "      setCaseVariables();",
+                  "    });",
+                  "  });",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('me_positive'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "const stopExecution = Boolean(tc.is_smoke) && pm.response.code !== tc.expected.status;",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.fields) {",
+                  "  pm.test(`[${tc.name_test}] Поля ответа: ${tc.expected.fields.join(', ')}`, () => {",
+                  "    pm.expect(Object.keys(pm.response.json())).to.have.members(tc.expected.fields);",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length && !stopExecution) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Кейсы: переменная `me_positive`, файл `test-data/me_positive.json`."
+          },
+          "response": []
+        },
+        {
+          "name": "/auth/me (negative)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('me_negative'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "const encode = data => btoa(JSON.stringify(data)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');",
+                  "const payload = encode({",
+                  "  sub: '123e4567-e89b-12d3-a456-426655440000',",
+                  "  exp: Math.floor(Date.now() / 1000) + 900",
+                  "});",
+                  "pm.variables.set('forged_jwt', `${encode({ alg: 'HS256', typ: 'JWT' })}.${payload}.${encode('fake-signature')}`);",
+                  "pm.variables.set('unsigned_jwt', `${encode({ alg: 'none', typ: 'JWT' })}.${payload}.`);",
+                  "",
+                  "if (tc.authorization === null) {",
+                  "  pm.request.headers.remove('Authorization');",
+                  "}",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы в заголовок Authorization.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('authorization', pm.variables.replaceIn(tc.authorization || ''));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "const getRefreshToken = res => ((res.headers.get('Set-Cookie') || '').match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "// Перед первым кейсом создаём пользователя и входим, остальные кейсы используют ту же сессию.",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, () => {",
+                  "    sendCredentials('login', 200, res => {",
+                  "      pm.collectionVariables.set('access_token', res.json().access_token);",
+                  "      pm.collectionVariables.set('session_refresh_token', getRefreshToken(res));",
+                  "      setCaseVariables();",
+                  "    });",
+                  "  });",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('me_negative'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.error) {",
+                  "  pm.test(`[${tc.name_test}] Ожидаемая ошибка: ${tc.expected.error}`, () => {",
+                  "    pm.expect(pm.response.json().message).to.equal(tc.expected.error);",
+                  "  });",
+                  "} else {",
+                  "  // Ошибки формата запроса и токена сервис отдаёт в поле error_message.",
+                  "  pm.test(`[${tc.name_test}] В ответе есть текст ошибки`, () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Кейсы: переменная `me_negative`, файл `test-data/me_negative.json`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "POST /auth/refresh",
+      "item": [
+        {
+          "name": "/auth/refresh (positive)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('refresh_positive'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "if (tc.refresh_token === null) {",
+                  "  pm.request.headers.remove('Cookie');",
+                  "}",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы в cookie.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('refresh_token', pm.variables.replaceIn(tc.refresh_token || ''));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "const getRefreshToken = res => ((res.headers.get('Set-Cookie') || '').match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "// Перед первым кейсом создаём пользователя и входим, остальные кейсы используют ту же сессию.",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, () => {",
+                  "    sendCredentials('login', 200, res => {",
+                  "      pm.collectionVariables.set('access_token', res.json().access_token);",
+                  "      pm.collectionVariables.set('session_refresh_token', getRefreshToken(res));",
+                  "      setCaseVariables();",
+                  "    });",
+                  "  });",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('refresh_positive'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "const stopExecution = Boolean(tc.is_smoke) && pm.response.code !== tc.expected.status;",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.fields) {",
+                  "  pm.test(`[${tc.name_test}] Поля ответа: ${tc.expected.fields.join(', ')}`, () => {",
+                  "    pm.expect(Object.keys(pm.response.json())).to.have.members(tc.expected.fields);",
+                  "  });",
+                  "}",
+                  "",
+                  "// Следующий кейс использует токен, выданный в этом ответе.",
+                  "const newToken = ((pm.response.headers.get('Set-Cookie') || '').match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "pm.test(`[${tc.name_test}] Выдан новый refresh_token`, () => {",
+                  "  pm.expect(newToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(newToken).to.not.equal(pm.collectionVariables.get('session_refresh_token'));",
+                  "});",
+                  "pm.collectionVariables.set('session_refresh_token', newToken || '');",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length && !stopExecution) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Кейсы: переменная `refresh_positive`, файл `test-data/refresh_positive.json`."
+          },
+          "response": []
+        },
+        {
+          "name": "/auth/refresh (negative)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('refresh_negative'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "if (tc.refresh_token === null) {",
+                  "  pm.request.headers.remove('Cookie');",
+                  "}",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы в cookie.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('refresh_token', pm.variables.replaceIn(tc.refresh_token || ''));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "const getRefreshToken = res => ((res.headers.get('Set-Cookie') || '').match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "// Перед первым кейсом получаем два недействующих токена: использованный и отозванный при выходе.",
+                  "const withCookie = token => ({ header: { Cookie: `refresh_token=${token}` } });",
+                  "",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, () => {",
+                  "    sendCredentials('login', 200, loginRes => {",
+                  "      const usedToken = getRefreshToken(loginRes);",
+                  "      pm.collectionVariables.set('used_refresh_token', usedToken);",
+                  "",
+                  "      send('refresh', withCookie(usedToken), 200, refreshRes => {",
+                  "        const revokedToken = getRefreshToken(refreshRes);",
+                  "        pm.collectionVariables.set('revoked_refresh_token', revokedToken);",
+                  "        send('logout', withCookie(revokedToken), 204, setCaseVariables);",
+                  "      });",
+                  "    });",
+                  "  });",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('refresh_negative'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.error) {",
+                  "  pm.test(`[${tc.name_test}] Ожидаемая ошибка: ${tc.expected.error}`, () => {",
+                  "    pm.expect(pm.response.json().message).to.equal(tc.expected.error);",
+                  "  });",
+                  "} else {",
+                  "  // Ошибки формата запроса и токена сервис отдаёт в поле error_message.",
+                  "  pm.test(`[${tc.name_test}] В ответе есть текст ошибки`, () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Кейсы: переменная `refresh_negative`, файл `test-data/refresh_negative.json`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "POST /auth/logout",
+      "item": [
+        {
+          "name": "/auth/logout (positive)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('logout_positive'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "if (tc.refresh_token === null) {",
+                  "  pm.request.headers.remove('Cookie');",
+                  "}",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы в cookie.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('refresh_token', pm.variables.replaceIn(tc.refresh_token || ''));",
+                  "};",
+                  "",
+                  "const send = (path, options, expectedStatus, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  ...options",
+                  "}, (err, res) => {",
+                  "  pm.test(`Подготовка: ${path}, статус ${expectedStatus}`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(expectedStatus);",
+                  "  });",
+                  "  callback(res);",
+                  "});",
+                  "",
+                  "const sendCredentials = (path, expectedStatus, callback) => send(path, {",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      email: pm.collectionVariables.get('test_user_email'),",
+                  "      password: pm.collectionVariables.get('test_user_password')",
+                  "    })",
+                  "  }",
+                  "}, expectedStatus, callback);",
+                  "",
+                  "const getRefreshToken = res => ((res.headers.get('Set-Cookie') || '').match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "// Перед первым кейсом создаём пользователя и входим, остальные кейсы используют ту же сессию.",
+                  "if (index === 0) {",
+                  "  pm.collectionVariables.set('test_user_email', `qa_user_${pm.variables.get('unique_id')}@example.org`);",
+                  "  sendCredentials('register', 201, () => {",
+                  "    sendCredentials('login', 200, res => {",
+                  "      pm.collectionVariables.set('access_token', res.json().access_token);",
+                  "      pm.collectionVariables.set('session_refresh_token', getRefreshToken(res));",
+                  "      setCaseVariables();",
+                  "    });",
+                  "  });",
+                  "} else {",
+                  "  setCaseVariables();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('logout_positive'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "const stopExecution = Boolean(tc.is_smoke) && pm.response.code !== tc.expected.status;",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.fields) {",
+                  "  pm.test(`[${tc.name_test}] Поля ответа: ${tc.expected.fields.join(', ')}`, () => {",
+                  "    pm.expect(Object.keys(pm.response.json())).to.have.members(tc.expected.fields);",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length && !stopExecution) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Кейсы: переменная `logout_positive`, файл `test-data/logout_positive.json`."
+          },
+          "response": []
+        },
+        {
+          "name": "/auth/logout (negative)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('logout_negative'));",
+                  "",
+                  "// Индекс общий для всех запросов, поэтому для нового запроса начинаем с нуля.",
+                  "const isSameRequest = pm.collectionVariables.get('test_case_request') === pm.info.requestName;",
+                  "const index = isSameRequest ? Number(pm.collectionVariables.get('test_case_idx') || 0) : 0;",
+                  "const tc = data[index];",
+                  "",
+                  "pm.collectionVariables.set('test_case_request', pm.info.requestName);",
+                  "pm.collectionVariables.set('test_case_idx', index);",
+                  "",
+                  "pm.variables.set('unique_id', `${Date.now()}_${Math.floor(Math.random() * 1e6)}`);",
+                  "pm.variables.set('name_test', tc.name_test);",
+                  "",
+                  "if (tc.refresh_token === null) {",
+                  "  pm.request.headers.remove('Cookie');",
+                  "}",
+                  "",
+                  "// Подставляет значения {{...}} из таблицы в cookie.",
+                  "const setCaseVariables = () => {",
+                  "  pm.variables.set('refresh_token', pm.variables.replaceIn(tc.refresh_token || ''));",
+                  "};",
+                  "",
+                  "setCaseVariables();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = JSON.parse(pm.collectionVariables.get('logout_negative'));",
+                  "const index = Number(pm.collectionVariables.get('test_case_idx') || 0);",
+                  "const tc = data[index];",
+                  "",
+                  "pm.test(`[${tc.name_test}] Ожидаемый статус: ${tc.expected.status} | Фактический: ${pm.response.code}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.expected.status);",
+                  "});",
+                  "",
+                  "if (tc.expected.error) {",
+                  "  pm.test(`[${tc.name_test}] Ожидаемая ошибка: ${tc.expected.error}`, () => {",
+                  "    pm.expect(pm.response.json().message).to.equal(tc.expected.error);",
+                  "  });",
+                  "} else {",
+                  "  // Ошибки формата запроса и токена сервис отдаёт в поле error_message.",
+                  "  pm.test(`[${tc.name_test}] В ответе есть текст ошибки`, () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "}",
+                  "",
+                  "const nextIndex = index + 1;",
+                  "",
+                  "if (nextIndex < data.length) {",
+                  "  pm.collectionVariables.set('test_case_idx', nextIndex);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('test_case_idx', 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Кейсы: переменная `logout_negative`, файл `test-data/logout_negative.json`."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "test_user_password",
+      "value": "password"
+    },
+    {
+      "key": "test_user_email",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "session_refresh_token",
+      "value": ""
+    },
+    {
+      "key": "used_refresh_token",
+      "value": ""
+    },
+    {
+      "key": "revoked_refresh_token",
+      "value": ""
+    },
+    {
+      "key": "test_case_request",
+      "value": ""
+    },
+    {
+      "key": "test_case_idx",
+      "value": "0"
+    },
+    {
+      "key": "register_positive",
+      "value": "[\n  {\n    \"name_test\": \"Обычные данные\",\n    \"is_smoke\": true,\n    \"email\": \"qa_{{unique_id}}@example.org\",\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 201,\n      \"fields\": [\n        \"user_id\",\n        \"email\",\n        \"created_at\"\n      ]\n    }\n  },\n  {\n    \"name_test\": \"Пароль 8 символов (минимум)\",\n    \"email\": \"qa_min_{{unique_id}}@example.org\",\n    \"password\": \"aaaaaaaa\",\n    \"expected\": {\n      \"status\": 201,\n      \"fields\": [\n        \"user_id\",\n        \"email\",\n        \"created_at\"\n      ]\n    }\n  },\n  {\n    \"name_test\": \"Пароль 72 символа\",\n    \"email\": \"qa_72_{{unique_id}}@example.org\",\n    \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"expected\": {\n      \"status\": 201,\n      \"fields\": [\n        \"user_id\",\n        \"email\",\n        \"created_at\"\n      ]\n    }\n  },\n  {\n    \"name_test\": \"SQL-инъекция в пароле сохраняется как обычный текст\",\n    \"email\": \"qa_sqlp_{{unique_id}}@example.org\",\n    \"password\": \"password'; DROP TABLE users;--\",\n    \"expected\": {\n      \"status\": 201,\n      \"fields\": [\n        \"user_id\",\n        \"email\",\n        \"created_at\"\n      ]\n    }\n  },\n  {\n    \"name_test\": \"SQL-инъекция в email сохраняется как обычный текст\",\n    \"email\": \"qa'or'1'='1_{{unique_id}}@example.org\",\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 201,\n      \"fields\": [\n        \"user_id\",\n        \"email\",\n        \"created_at\"\n      ]\n    }\n  }\n]"
+    },
+    {
+      "key": "register_negative",
+      "value": "[\n  {\n    \"name_test\": \"Email уже занят\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 409,\n      \"error\": \"email already exists\"\n    }\n  },\n  {\n    \"name_test\": \"Email без @\",\n    \"email\": \"userexample.org\",\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Домен email без точки\",\n    \"email\": \"user@exampleorg\",\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 400,\n      \"error\": \"invalid email\"\n    }\n  },\n  {\n    \"name_test\": \"Email с пробелом\",\n    \"email\": \"us er@example.org\",\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Пустой email\",\n    \"email\": \"\",\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Email = null\",\n    \"email\": null,\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Email числом\",\n    \"email\": 12345,\n    \"password\": \"password\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Пароль 7 символов\",\n    \"email\": \"user@example.org\",\n    \"password\": \"aaaaaaa\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Пароль 101 символ\",\n    \"email\": \"user@example.org\",\n    \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Пустой пароль\",\n    \"email\": \"user@example.org\",\n    \"password\": \"\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Пароль = null\",\n    \"email\": \"user@example.org\",\n    \"password\": null,\n    \"expected\": {\n      \"status\": 400\n    }\n  }\n]"
+    },
+    {
+      "key": "login_positive",
+      "value": "[\n  {\n    \"name_test\": \"Зарегистрированный пользователь\",\n    \"is_smoke\": true,\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"{{test_user_password}}\",\n    \"expected\": {\n      \"status\": 200,\n      \"fields\": [\n        \"access_token\"\n      ]\n    }\n  },\n  {\n    \"name_test\": \"Повторный вход того же пользователя\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"{{test_user_password}}\",\n    \"expected\": {\n      \"status\": 200,\n      \"fields\": [\n        \"access_token\"\n      ]\n    }\n  }\n]"
+    },
+    {
+      "key": "login_negative",
+      "value": "[\n  {\n    \"name_test\": \"Неверный пароль\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"wrongpassword\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"Несуществующий email\",\n    \"email\": \"no_{{unique_id}}@example.org\",\n    \"password\": \"{{test_user_password}}\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"Домен email без точки\",\n    \"email\": \"user@exampleorg\",\n    \"password\": \"{{test_user_password}}\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"Пустой пароль\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"Пароль 7 символов\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"aaaaaaa\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"Пароль 101 символ\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"SQL-инъекция в email\",\n    \"email\": \"x'or'1'='1@example.org\",\n    \"password\": \"{{test_user_password}}\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"SQL-инъекция в пароле\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": \"' OR '1'='1\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"wrong email or password\"\n    }\n  },\n  {\n    \"name_test\": \"Email без @\",\n    \"email\": \"userexample.org\",\n    \"password\": \"{{test_user_password}}\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Пустой email\",\n    \"email\": \"\",\n    \"password\": \"{{test_user_password}}\",\n    \"expected\": {\n      \"status\": 400\n    }\n  },\n  {\n    \"name_test\": \"Пароль = null\",\n    \"email\": \"{{test_user_email}}\",\n    \"password\": null,\n    \"expected\": {\n      \"status\": 400\n    }\n  }\n]"
+    },
+    {
+      "key": "me_positive",
+      "value": "[\n  {\n    \"name_test\": \"Действующий access_token\",\n    \"is_smoke\": true,\n    \"authorization\": \"Bearer {{access_token}}\",\n    \"expected\": {\n      \"status\": 200,\n      \"fields\": [\n        \"user_id\",\n        \"email\",\n        \"created_at\"\n      ]\n    }\n  },\n  {\n    \"name_test\": \"Повторный запрос с тем же access_token\",\n    \"authorization\": \"Bearer {{access_token}}\",\n    \"expected\": {\n      \"status\": 200,\n      \"fields\": [\n        \"user_id\",\n        \"email\",\n        \"created_at\"\n      ]\n    }\n  }\n]"
+    },
+    {
+      "key": "me_negative",
+      "value": "[\n  {\n    \"name_test\": \"Нет заголовка Authorization\",\n    \"authorization\": null,\n    \"expected\": {\n      \"status\": 401\n    }\n  },\n  {\n    \"name_test\": \"Произвольная строка вместо токена\",\n    \"authorization\": \"Bearer wrong_access_token\",\n    \"expected\": {\n      \"status\": 401\n    }\n  },\n  {\n    \"name_test\": \"JWT с чужой подписью\",\n    \"authorization\": \"Bearer {{forged_jwt}}\",\n    \"expected\": {\n      \"status\": 401\n    }\n  },\n  {\n    \"name_test\": \"JWT без подписи (alg=none)\",\n    \"authorization\": \"Bearer {{unsigned_jwt}}\",\n    \"expected\": {\n      \"status\": 401\n    }\n  },\n  {\n    \"name_test\": \"Действующий токен со схемой Basic\",\n    \"authorization\": \"Basic {{access_token}}\",\n    \"expected\": {\n      \"status\": 401\n    }\n  }\n]"
+    },
+    {
+      "key": "refresh_positive",
+      "value": "[\n  {\n    \"name_test\": \"Токен, полученный при входе\",\n    \"is_smoke\": true,\n    \"refresh_token\": \"{{session_refresh_token}}\",\n    \"expected\": {\n      \"status\": 200,\n      \"fields\": [\n        \"access_token\"\n      ]\n    }\n  },\n  {\n    \"name_test\": \"Токен, полученный при предыдущем обновлении\",\n    \"refresh_token\": \"{{session_refresh_token}}\",\n    \"expected\": {\n      \"status\": 200,\n      \"fields\": [\n        \"access_token\"\n      ]\n    }\n  }\n]"
+    },
+    {
+      "key": "refresh_negative",
+      "value": "[\n  {\n    \"name_test\": \"Уже использованный токен\",\n    \"refresh_token\": \"{{used_refresh_token}}\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"invalid or expired refresh token\"\n    }\n  },\n  {\n    \"name_test\": \"Токен после выхода из системы\",\n    \"refresh_token\": \"{{revoked_refresh_token}}\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"invalid or expired refresh token\"\n    }\n  },\n  {\n    \"name_test\": \"Несуществующий токен\",\n    \"refresh_token\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n    \"expected\": {\n      \"status\": 401,\n      \"error\": \"invalid or expired refresh token\"\n    }\n  },\n  {\n    \"name_test\": \"Нет cookie refresh_token\",\n    \"refresh_token\": null,\n    \"expected\": {\n      \"status\": 400\n    }\n  }\n]"
+    },
+    {
+      "key": "logout_positive",
+      "value": "[\n  {\n    \"name_test\": \"Действующий токен\",\n    \"is_smoke\": true,\n    \"refresh_token\": \"{{session_refresh_token}}\",\n    \"expected\": {\n      \"status\": 204\n    }\n  },\n  {\n    \"name_test\": \"Повторный выход с тем же токеном\",\n    \"refresh_token\": \"{{session_refresh_token}}\",\n    \"expected\": {\n      \"status\": 204\n    }\n  },\n  {\n    \"name_test\": \"Несуществующий токен\",\n    \"refresh_token\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n    \"expected\": {\n      \"status\": 204\n    }\n  }\n]"
+    },
+    {
+      "key": "logout_negative",
+      "value": "[\n  {\n    \"name_test\": \"Нет cookie refresh_token\",\n    \"refresh_token\": null,\n    \"expected\": {\n      \"status\": 400\n    }\n  }\n]"
+    }
+  ]
+}

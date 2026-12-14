@@ -1,0 +1,1712 @@
+{
+  "info": {
+    "name": "auth-service",
+    "description": "Функциональные API-тесты сервиса авторизации [auth-service](https://github.com/vo1dFl0w/auth-service).\n\n- Папки 01–05 проверяют текущее поведение сервиса.\n- Папка 06 проверяет требования OpenAPI, которые сервис, судя по коду, нарушает. Её падения ожидаемы.\n- Негативные проверки собраны в таблицы `cases` во вкладке Pre-request. Все строки таблицы выполняются в Collection Runner или Newman, кнопка Send выполняет по одной.\n- Каждая папка сама создаёт нужных пользователей. Почта уникальна, чистить базу перед запуском не нужно.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Register",
+      "description": "POST /api/v1/auth/register",
+      "item": [
+        {
+          "name": "Register: успешная регистрация",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = `${Date.now()}_${Math.floor(Math.random() * 1e6)}`;",
+                  "",
+                  "const cases = [",
+                  "  { name: 'обычные данные', smoke: true, body: { email: `qa_${id}@example.org`, password: 'password' } },",
+                  "  { name: 'пароль 8 символов (минимум)', body: { email: `qa_min_${id}@example.org`, password: 'a'.repeat(8) } },",
+                  "  { name: 'пароль 72 символа', body: { email: `qa_72_${id}@example.org`, password: 'a'.repeat(72) } },",
+                  "  { name: 'SQL-инъекция в пароле', body: { email: `qa_sqlp_${id}@example.org`, password: \"password'; DROP TABLE users;--\" } },",
+                  "  { name: 'SQL-инъекция в email', body: { email: `qa'or'1'='1_${id}@example.org`, password: 'password' } }",
+                  "];",
+                  "",
+                  "// Берём следующий кейс из таблицы. Индекс свой у каждого запроса.",
+                  "const indexKey = `case_index: ${pm.info.requestName}`;",
+                  "const index = Number(pm.collectionVariables.get(indexKey)) || 0;",
+                  "const tc = cases[index] || cases[0];",
+                  "const hasNext = index + 1 < cases.length;",
+                  "",
+                  "pm.collectionVariables.set(indexKey, hasNext ? index + 1 : 0);",
+                  "pm.variables.set('tc', JSON.stringify({ ...tc, hasNext }));",
+                  "pm.variables.set('request_body', JSON.stringify(tc.body || {}));",
+                  "pm.variables.set('auth_header', tc.authorization || '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tc = JSON.parse(pm.variables.get('tc'));",
+                  "",
+                  "pm.test(`[${tc.name}] статус 201`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(201);",
+                  "});",
+                  "",
+                  "pm.test(`[${tc.name}] в ответе только данные пользователя`, () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(Object.keys(body)).to.have.members(['user_id', 'email', 'created_at']);",
+                  "  pm.expect(body.user_id).to.match(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);",
+                  "  pm.expect(body.email).to.equal(tc.body.email);",
+                  "  pm.expect(Date.parse(body.created_at)).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{base_url}}/api/v1/auth/login'),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify(tc.body) }",
+                  "}, (err, res) => {",
+                  "  pm.test(`[${tc.name}] с этими данными можно войти`, () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(200);",
+                  "  });",
+                  "});",
+                  "",
+                  "if (tc.smoke && pm.response.code !== 201) {",
+                  "  // Базовая регистрация не работает: остальные тесты не имеют смысла.",
+                  "  pm.execution.setNextRequest(null);",
+                  "} else if (tc.hasNext) {",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Позитивные наборы: обычные данные, границы длины пароля, SQL-инъекции.\n\nПосле регистрации проверяется вход с теми же данными. Если инъекция повредит таблицу users, вход не сработает.\n\nТест-кейсы: №6, №12.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created (пример из OpenAPI)",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/auth/register",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Позитивные наборы: обычные данные, границы длины пароля, SQL-инъекции.\n\nПосле регистрации проверяется вход с теми же данными. Если инъекция повредит таблицу users, вход не сработает.\n\nТест-кейсы: №6, №12.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{request_body}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user_id\": \"123e4567-e89b-12d3-a456-426655440000\",\n  \"email\": \"user@example.org\",\n  \"created_at\": \"2025-11-25T12:34:56Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register: email уже занят",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Подготовка: регистрируем отдельного пользователя, чтобы запрос не зависел от других.",
+                  "const email = `qa_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.org`;",
+                  "pm.collectionVariables.set('email', email);",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{base_url}}/api/v1/auth/register'),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ email, password: pm.variables.get('password') }) }",
+                  "}, (err, res) => {",
+                  "  pm.test('Подготовка: пользователь зарегистрирован', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(201);",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 409', () => {",
+                  "  pm.expect(pm.response.code).to.equal(409);",
+                  "});",
+                  "",
+                  "pm.test('Ошибка \"email already exists\"', () => {",
+                  "  pm.expect(pm.response.json()).to.eql({ status: 409, message: 'email already exists' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Повторная регистрация с тем же email. Тест-кейс: №13.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/auth/register",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Повторная регистрация с тем же email. Тест-кейс: №13.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": 409,\n  \"message\": \"email already exists\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register: невалидные данные",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = 'user@example.org';",
+                  "const password = 'password';",
+                  "",
+                  "const cases = [",
+                  "  { name: 'email без @', body: { email: 'userexample.org', password }, status: 400 },",
+                  "  { name: 'домен без точки', body: { email: 'user@exampleorg', password }, status: 400, error: 'invalid email' },",
+                  "  { name: 'email с пробелом', body: { email: 'us er@example.org', password }, status: 400 },",
+                  "  { name: 'пустой email', body: { email: '', password }, status: 400 },",
+                  "  { name: 'нет поля email', body: { password }, status: 400 },",
+                  "  { name: 'пароль 7 символов', body: { email, password: 'a'.repeat(7) }, status: 400 },",
+                  "  { name: 'пароль 101 символ', body: { email, password: 'a'.repeat(101) }, status: 400 },",
+                  "  { name: 'пустой пароль', body: { email, password: '' }, status: 400 },",
+                  "  { name: 'нет поля password', body: { email }, status: 400 }",
+                  "];",
+                  "",
+                  "// Берём следующий кейс из таблицы. Индекс свой у каждого запроса.",
+                  "const indexKey = `case_index: ${pm.info.requestName}`;",
+                  "const index = Number(pm.collectionVariables.get(indexKey)) || 0;",
+                  "const tc = cases[index] || cases[0];",
+                  "const hasNext = index + 1 < cases.length;",
+                  "",
+                  "pm.collectionVariables.set(indexKey, hasNext ? index + 1 : 0);",
+                  "pm.variables.set('tc', JSON.stringify({ ...tc, hasNext }));",
+                  "pm.variables.set('request_body', JSON.stringify(tc.body || {}));",
+                  "pm.variables.set('auth_header', tc.authorization || '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tc = JSON.parse(pm.variables.get('tc'));",
+                  "",
+                  "pm.test(`[${tc.name}] статус ${tc.status}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.status);",
+                  "});",
+                  "",
+                  "pm.test(`[${tc.name}] ${tc.error ? `ошибка \"${tc.error}\"` : 'есть текст ошибки'}`, () => {",
+                  "  const body = pm.response.json();",
+                  "  if (tc.error) {",
+                  "    pm.expect(body.status).to.equal(tc.status);",
+                  "    pm.expect(body.message).to.equal(tc.error);",
+                  "  } else {",
+                  "    // Ошибки валидации запроса сервис отдаёт в поле error_message (см. папку «Известные проблемы»).",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  }",
+                  "});",
+                  "",
+                  "if (tc.hasNext) {",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Все наборы должны вернуть 400. Границы длины пароля по OpenAPI: от 8 до 100 символов.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Login",
+      "description": "POST /api/v1/auth/login",
+      "item": [
+        {
+          "name": "Login: успешный вход",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Подготовка: регистрируем отдельного пользователя, чтобы запрос не зависел от других.",
+                  "const email = `qa_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.org`;",
+                  "pm.collectionVariables.set('email', email);",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{base_url}}/api/v1/auth/register'),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ email, password: pm.variables.get('password') }) }",
+                  "}, (err, res) => {",
+                  "  pm.test('Подготовка: пользователь зарегистрирован', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(201);",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code !== 200) {",
+                  "  // Без входа остальные тесты не имеют смысла.",
+                  "  pm.execution.setNextRequest(null);",
+                  "}",
+                  "",
+                  "const body = pm.response.json();",
+                  "const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "const refreshToken = (cookie.match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "pm.test('В теле есть только access_token в формате JWT', () => {",
+                  "  pm.expect(Object.keys(body)).to.eql(['access_token']);",
+                  "  pm.expect(body.access_token).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/);",
+                  "});",
+                  "",
+                  "pm.test('refresh_token передан в защищённой cookie', () => {",
+                  "  pm.expect(refreshToken).to.match(/^[0-9a-f]{64}$/);",
+                  "  pm.expect(cookie).to.include('HttpOnly');",
+                  "  pm.expect(cookie).to.include('SameSite=Lax');",
+                  "  pm.expect(cookie).to.include('Path=/api/v1/auth/');",
+                  "});",
+                  "",
+                  "pm.test('Срок жизни refresh_token около 7 дней', () => {",
+                  "  const maxAge = Number((cookie.match(/Max-Age=(\\d+)/) || [])[1]);",
+                  "  pm.expect(maxAge).to.be.within(7 * 24 * 3600 - 60, 7 * 24 * 3600);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Проверяет тело ответа и атрибуты cookie с refresh_token. Тест-кейс: №14.\n\nХэш токена в базе через API не проверить, SQL-запрос для этого есть в README.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/auth/login",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Проверяет тело ответа и атрибуты cookie с refresh_token. Тест-кейс: №14.\n\nХэш токена в базе через API не проверить, SQL-запрос для этого есть в README.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"access_token\": \"<jwt>\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login: ошибки входа",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Подготовка: регистрируем отдельного пользователя, чтобы запрос не зависел от других.",
+                  "const email = `qa_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.org`;",
+                  "pm.collectionVariables.set('email', email);",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: pm.variables.replaceIn('{{base_url}}/api/v1/auth/register'),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ email, password: pm.variables.get('password') }) }",
+                  "}, (err, res) => {",
+                  "  pm.test('Подготовка: пользователь зарегистрирован', () => {",
+                  "    pm.expect(err).to.equal(null);",
+                  "    pm.expect(res.code).to.equal(201);",
+                  "  });",
+                  "});",
+                  "",
+                  "const password = pm.variables.get('password');",
+                  "const wrong = 'wrong email or password';",
+                  "",
+                  "const cases = [",
+                  "  { name: 'неверный пароль', body: { email, password: 'wrongpassword' }, status: 401, error: wrong },",
+                  "  { name: 'несуществующий email', body: { email: `no_${email}`, password }, status: 401, error: wrong },",
+                  "  { name: 'домен без точки', body: { email: 'user@exampleorg', password }, status: 401, error: wrong },",
+                  "  { name: 'пустой пароль', body: { email, password: '' }, status: 401, error: wrong },",
+                  "  { name: 'пароль 7 символов', body: { email, password: 'a'.repeat(7) }, status: 401, error: wrong },",
+                  "  { name: 'пароль 101 символ', body: { email, password: 'a'.repeat(101) }, status: 401, error: wrong },",
+                  "  { name: 'SQL-инъекция в email', body: { email: \"x'or'1'='1@example.org\", password }, status: 401, error: wrong },",
+                  "  { name: 'SQL-инъекция в пароле', body: { email, password: \"' OR '1'='1\" }, status: 401, error: wrong },",
+                  "  { name: 'email без @', body: { email: 'userexample.org', password }, status: 400 },",
+                  "  { name: 'пустой email', body: { email: '', password }, status: 400 },",
+                  "  { name: 'нет поля password', body: { email }, status: 400 }",
+                  "];",
+                  "",
+                  "// Берём следующий кейс из таблицы. Индекс свой у каждого запроса.",
+                  "const indexKey = `case_index: ${pm.info.requestName}`;",
+                  "const index = Number(pm.collectionVariables.get(indexKey)) || 0;",
+                  "const tc = cases[index] || cases[0];",
+                  "const hasNext = index + 1 < cases.length;",
+                  "",
+                  "pm.collectionVariables.set(indexKey, hasNext ? index + 1 : 0);",
+                  "pm.variables.set('tc', JSON.stringify({ ...tc, hasNext }));",
+                  "pm.variables.set('request_body', JSON.stringify(tc.body || {}));",
+                  "pm.variables.set('auth_header', tc.authorization || '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tc = JSON.parse(pm.variables.get('tc'));",
+                  "",
+                  "pm.test(`[${tc.name}] статус ${tc.status}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.status);",
+                  "});",
+                  "",
+                  "pm.test(`[${tc.name}] ${tc.error ? `ошибка \"${tc.error}\"` : 'есть текст ошибки'}`, () => {",
+                  "  const body = pm.response.json();",
+                  "  if (tc.error) {",
+                  "    pm.expect(body.status).to.equal(tc.status);",
+                  "    pm.expect(body.message).to.equal(tc.error);",
+                  "  } else {",
+                  "    // Ошибки валидации запроса сервис отдаёт в поле error_message (см. папку «Известные проблемы»).",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  }",
+                  "});",
+                  "",
+                  "if (tc.hasNext) {",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Сервис не сообщает, что именно неверно: email или пароль. Поэтому для всех неверных данных ответ одинаковый, 401.\n\n400 возвращается, только если запрос не прошёл проверку формата. Тест-кейс: №15.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Me",
+      "description": "GET /api/v1/auth/me",
+      "item": [
+        {
+          "name": "Me: данные текущего пользователя",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Подготовка: регистрируем пользователя и входим, чтобы запрос не зависел от других.",
+                  "const email = `qa_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.org`;",
+                  "pm.collectionVariables.set('email', email);",
+                  "",
+                  "const send = (path, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ email, password: pm.variables.get('password') }) }",
+                  "}, callback);",
+                  "",
+                  "send('register', (registerErr, registerRes) => {",
+                  "  pm.test('Подготовка: пользователь зарегистрирован', () => {",
+                  "    pm.expect(registerErr).to.equal(null);",
+                  "    pm.expect(registerRes.code).to.equal(201);",
+                  "  });",
+                  "",
+                  "  send('login', (loginErr, loginRes) => {",
+                  "    pm.test('Подготовка: вход выполнен', () => {",
+                  "      pm.expect(loginErr).to.equal(null);",
+                  "      pm.expect(loginRes.code).to.equal(200);",
+                  "",
+                  "      const cookie = loginRes.headers.get('Set-Cookie') || '';",
+                  "      pm.collectionVariables.set('access_token', loginRes.json().access_token);",
+                  "      pm.collectionVariables.set('refresh_token', (cookie.match(/refresh_token=([^;]+)/) || [])[1]);",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "",
+                  "pm.test('Вернулись данные владельца токена и ничего лишнего', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(Object.keys(body)).to.have.members(['user_id', 'email', 'created_at']);",
+                  "  pm.expect(body.email).to.equal(pm.collectionVariables.get('email'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Запрос с действующим access_token возвращает данные его владельца."
+          },
+          "response": [
+            {
+              "name": "200 OK (пример из OpenAPI)",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/auth/me",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me"
+                  ]
+                },
+                "description": "Запрос с действующим access_token возвращает данные его владельца."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user_id\": \"123e4567-e89b-12d3-a456-426655440000\",\n  \"email\": \"user@example.org\",\n  \"created_at\": \"2025-11-25T12:34:56Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Me: без токена",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401', () => {",
+                  "  pm.expect(pm.response.code).to.equal(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Запрос без заголовка Authorization. Тест-кейс: №18."
+          },
+          "response": []
+        },
+        {
+          "name": "Me: недействительный токен",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const encode = data => btoa(typeof data === 'string' ? data : JSON.stringify(data))",
+                  "  .replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');",
+                  "const payload = encode({",
+                  "  sub: '123e4567-e89b-12d3-a456-426655440000',",
+                  "  exp: Math.floor(Date.now() / 1000) + 900",
+                  "});",
+                  "",
+                  "const cases = [",
+                  "  { name: 'произвольная строка', authorization: 'Bearer wrong_access_token', status: 401 },",
+                  "  { name: 'JWT с чужой подписью', authorization: `Bearer ${encode({ alg: 'HS256', typ: 'JWT' })}.${payload}.${encode('fake-signature')}`, status: 401 },",
+                  "  { name: 'JWT без подписи (alg=none)', authorization: `Bearer ${encode({ alg: 'none', typ: 'JWT' })}.${payload}.`, status: 401 },",
+                  "  { name: 'схема Basic вместо Bearer', authorization: `Basic ${btoa('user:password')}`, status: 401 }",
+                  "];",
+                  "",
+                  "// Берём следующий кейс из таблицы. Индекс свой у каждого запроса.",
+                  "const indexKey = `case_index: ${pm.info.requestName}`;",
+                  "const index = Number(pm.collectionVariables.get(indexKey)) || 0;",
+                  "const tc = cases[index] || cases[0];",
+                  "const hasNext = index + 1 < cases.length;",
+                  "",
+                  "pm.collectionVariables.set(indexKey, hasNext ? index + 1 : 0);",
+                  "pm.variables.set('tc', JSON.stringify({ ...tc, hasNext }));",
+                  "pm.variables.set('request_body', JSON.stringify(tc.body || {}));",
+                  "pm.variables.set('auth_header', tc.authorization || '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tc = JSON.parse(pm.variables.get('tc'));",
+                  "",
+                  "pm.test(`[${tc.name}] статус ${tc.status}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.status);",
+                  "});",
+                  "",
+                  "pm.test(`[${tc.name}] ${tc.error ? `ошибка \"${tc.error}\"` : 'есть текст ошибки'}`, () => {",
+                  "  const body = pm.response.json();",
+                  "  if (tc.error) {",
+                  "    pm.expect(body.status).to.equal(tc.status);",
+                  "    pm.expect(body.message).to.equal(tc.error);",
+                  "  } else {",
+                  "    // Ошибки валидации запроса сервис отдаёт в поле error_message (см. папку «Известные проблемы»).",
+                  "    pm.expect(body.message || body.error_message).to.be.a('string').and.not.empty;",
+                  "  }",
+                  "});",
+                  "",
+                  "if (tc.hasNext) {",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{auth_header}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Поддельные токены собираются в Pre-request. Просроченный токен здесь не проверяется: он живёт 15 минут."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 Refresh",
+      "description": "POST /api/v1/auth/refresh",
+      "item": [
+        {
+          "name": "Refresh: обновление токенов",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Подготовка: регистрируем пользователя и входим, чтобы запрос не зависел от других.",
+                  "const email = `qa_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.org`;",
+                  "pm.collectionVariables.set('email', email);",
+                  "",
+                  "const send = (path, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ email, password: pm.variables.get('password') }) }",
+                  "}, callback);",
+                  "",
+                  "send('register', (registerErr, registerRes) => {",
+                  "  pm.test('Подготовка: пользователь зарегистрирован', () => {",
+                  "    pm.expect(registerErr).to.equal(null);",
+                  "    pm.expect(registerRes.code).to.equal(201);",
+                  "  });",
+                  "",
+                  "  send('login', (loginErr, loginRes) => {",
+                  "    pm.test('Подготовка: вход выполнен', () => {",
+                  "      pm.expect(loginErr).to.equal(null);",
+                  "      pm.expect(loginRes.code).to.equal(200);",
+                  "",
+                  "      const cookie = loginRes.headers.get('Set-Cookie') || '';",
+                  "      pm.collectionVariables.set('access_token', loginRes.json().access_token);",
+                  "      pm.collectionVariables.set('refresh_token', (cookie.match(/refresh_token=([^;]+)/) || [])[1]);",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "const refreshToken = (cookie.match(/refresh_token=([^;]+)/) || [])[1];",
+                  "",
+                  "pm.test('В теле есть только access_token в формате JWT', () => {",
+                  "  pm.expect(Object.keys(body)).to.eql(['access_token']);",
+                  "  pm.expect(body.access_token).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/);",
+                  "});",
+                  "",
+                  "pm.test('refresh_token передан в защищённой cookie', () => {",
+                  "  pm.expect(refreshToken).to.match(/^[0-9a-f]{64}$/);",
+                  "  pm.expect(cookie).to.include('HttpOnly');",
+                  "  pm.expect(cookie).to.include('SameSite=Lax');",
+                  "  pm.expect(cookie).to.include('Path=/api/v1/auth/');",
+                  "});",
+                  "",
+                  "pm.test('Срок жизни refresh_token около 7 дней', () => {",
+                  "  const maxAge = Number((cookie.match(/Max-Age=(\\d+)/) || [])[1]);",
+                  "  pm.expect(maxAge).to.be.within(7 * 24 * 3600 - 60, 7 * 24 * 3600);",
+                  "});",
+                  "",
+                  "pm.test('Выдан новый refresh_token', () => {",
+                  "  const usedToken = pm.collectionVariables.get('refresh_token');",
+                  "  pm.expect(refreshToken).to.not.equal(usedToken);",
+                  "",
+                  "  // Старый токен нужен следующему запросу.",
+                  "  pm.collectionVariables.set('used_refresh_token', usedToken);",
+                  "  pm.collectionVariables.set('refresh_token', refreshToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Старый refresh_token меняется на новый.\n\nНовый access_token не сравнивается со старым: если оба выпущены в одну секунду, они совпадут."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh: повторное использование токена",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Есть использованный токен из предыдущего запроса', () => {",
+                  "  pm.expect(pm.collectionVariables.get('used_refresh_token')).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test('Статус 401 и ошибка \"invalid or expired refresh token\"', () => {",
+                  "  pm.expect(pm.response.code).to.equal(401);",
+                  "  pm.expect(pm.response.json().message).to.equal('invalid or expired refresh token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{used_refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Уже использованный refresh_token не должен работать. Запускайте после «Refresh: обновление токенов»."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh: несуществующий токен",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401 и ошибка \"invalid or expired refresh token\"', () => {",
+                  "  pm.expect(pm.response.code).to.equal(401);",
+                  "  pm.expect(pm.response.json().message).to.equal('invalid or expired refresh token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token=0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Токен верного формата, которого нет в базе."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh: без cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 400', () => {",
+                  "  pm.expect(pm.response.code).to.equal(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Cookie refresh_token обязательна по OpenAPI."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 Logout",
+      "description": "POST /api/v1/auth/logout",
+      "item": [
+        {
+          "name": "Logout: выход",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Подготовка: регистрируем пользователя и входим, чтобы запрос не зависел от других.",
+                  "const email = `qa_${Date.now()}_${Math.floor(Math.random() * 1e6)}@example.org`;",
+                  "pm.collectionVariables.set('email', email);",
+                  "",
+                  "const send = (path, callback) => pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(`{{base_url}}/api/v1/auth/${path}`),",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ email, password: pm.variables.get('password') }) }",
+                  "}, callback);",
+                  "",
+                  "send('register', (registerErr, registerRes) => {",
+                  "  pm.test('Подготовка: пользователь зарегистрирован', () => {",
+                  "    pm.expect(registerErr).to.equal(null);",
+                  "    pm.expect(registerRes.code).to.equal(201);",
+                  "  });",
+                  "",
+                  "  send('login', (loginErr, loginRes) => {",
+                  "    pm.test('Подготовка: вход выполнен', () => {",
+                  "      pm.expect(loginErr).to.equal(null);",
+                  "      pm.expect(loginRes.code).to.equal(200);",
+                  "",
+                  "      const cookie = loginRes.headers.get('Set-Cookie') || '';",
+                  "      pm.collectionVariables.set('access_token', loginRes.json().access_token);",
+                  "      pm.collectionVariables.set('refresh_token', (cookie.match(/refresh_token=([^;]+)/) || [])[1]);",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 204 и пустое тело', () => {",
+                  "  pm.expect(pm.response.code).to.equal(204);",
+                  "  pm.expect(pm.response.text()).to.equal('');",
+                  "});",
+                  "",
+                  "pm.test('Cookie refresh_token очищена', () => {",
+                  "  const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "  pm.expect(cookie).to.match(/^refresh_token=;/);",
+                  "  pm.expect(cookie).to.include('Max-Age=0');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "После выхода cookie очищается, а refresh_token перестаёт работать."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout: refresh после выхода",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401 и ошибка \"invalid or expired refresh token\"', () => {",
+                  "  pm.expect(pm.response.code).to.equal(401);",
+                  "  pm.expect(pm.response.json().message).to.equal('invalid or expired refresh token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Запускайте после «Logout: выход»."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout: повторный выход",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 204', () => {",
+                  "  pm.expect(pm.response.code).to.equal(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refresh_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Повторный выход с тем же токеном не считается ошибкой. Запускайте после «Logout: выход»."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout: без cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 400', () => {",
+                  "  pm.expect(pm.response.code).to.equal(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Cookie refresh_token обязательна по OpenAPI."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 Известные проблемы",
+      "description": "Проверки по OpenAPI, которые сервис, судя по коду, не проходит. Падение здесь означает, что проблема воспроизвелась. После исправления перенесите запрос в основную папку.",
+      "item": [
+        {
+          "name": "Issue: пароль длиннее 72 символов",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = `${Date.now()}_${Math.floor(Math.random() * 1e6)}`;",
+                  "",
+                  "const cases = [",
+                  "  { name: 'пароль 73 символа', body: { email: `qa_73_${id}@example.org`, password: 'a'.repeat(73) }, status: 201 },",
+                  "  { name: 'пароль 100 символов', body: { email: `qa_100_${id}@example.org`, password: 'a'.repeat(100) }, status: 201 }",
+                  "];",
+                  "",
+                  "// Берём следующий кейс из таблицы. Индекс свой у каждого запроса.",
+                  "const indexKey = `case_index: ${pm.info.requestName}`;",
+                  "const index = Number(pm.collectionVariables.get(indexKey)) || 0;",
+                  "const tc = cases[index] || cases[0];",
+                  "const hasNext = index + 1 < cases.length;",
+                  "",
+                  "pm.collectionVariables.set(indexKey, hasNext ? index + 1 : 0);",
+                  "pm.variables.set('tc', JSON.stringify({ ...tc, hasNext }));",
+                  "pm.variables.set('request_body', JSON.stringify(tc.body || {}));",
+                  "pm.variables.set('auth_header', tc.authorization || '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tc = JSON.parse(pm.variables.get('tc'));",
+                  "",
+                  "pm.test(`[${tc.name}] статус ${tc.status}`, () => {",
+                  "  pm.expect(pm.response.code).to.equal(tc.status);",
+                  "});",
+                  "",
+                  "if (tc.hasNext) {",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "OpenAPI разрешает пароль до 100 символов, но bcrypt не принимает больше 72 байт.\n\nОжидается 201. По коду сервис вернёт 500.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Issue: формат ошибки 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Тело ошибки соответствует схеме ErrorResponse из OpenAPI', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('status', pm.response.code);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "По OpenAPI тело ошибки содержит status и message. По коду сервис вернёт только error_message.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"userexample.org\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Issue: формат ошибки 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Тело ошибки соответствует схеме ErrorResponse из OpenAPI', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('status', pm.response.code);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "По OpenAPI тело ошибки содержит status и message. По коду сервис вернёт только error_message."
+          },
+          "response": []
+        },
+        {
+          "name": "Issue: refresh с пустой cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 401', () => {",
+                  "  pm.expect(pm.response.code).to.equal(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token="
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Ожидается 401, как для любого недействительного токена.\n\nПо коду сервис вернёт 500: ошибка пустого токена из пакета transport не обработана в MapError."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Общие проверки для каждого ответа.",
+          "pm.test('Есть заголовок X-Request-ID', () => {",
+          "  pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string').and.not.empty;",
+          "});",
+          "",
+          "pm.test('В ответе нет хэша пароля', () => {",
+          "  pm.expect(pm.response.text()).to.not.match(/password_hash|\\$2[aby]\\$\\d{2}\\$/);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "password",
+      "value": "password"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "refresh_token",
+      "value": ""
+    },
+    {
+      "key": "used_refresh_token",
+      "value": ""
+    }
+  ]
+}

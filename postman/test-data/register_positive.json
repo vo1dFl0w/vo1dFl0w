@@ -1,0 +1,68 @@
+[
+  {
+    "name_test": "Обычные данные",
+    "is_smoke": true,
+    "email": "qa_{{unique_id}}@example.org",
+    "password": "password",
+    "expected": {
+      "status": 201,
+      "fields": [
+        "user_id",
+        "email",
+        "created_at"
+      ]
+    }
+  },
+  {
+    "name_test": "Пароль 8 символов (минимум)",
+    "email": "qa_min_{{unique_id}}@example.org",
+    "password": "aaaaaaaa",
+    "expected": {
+      "status": 201,
+      "fields": [
+        "user_id",
+        "email",
+        "created_at"
+      ]
+    }
+  },
+  {
+    "name_test": "Пароль 72 символа",
+    "email": "qa_72_{{unique_id}}@example.org",
+    "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": {
+      "status": 201,
+      "fields": [
+        "user_id",
+        "email",
+        "created_at"
+      ]
+    }
+  },
+  {
+    "name_test": "SQL-инъекция в пароле сохраняется как обычный текст",
+    "email": "qa_sqlp_{{unique_id}}@example.org",
+    "password": "password'; DROP TABLE users;--",
+    "expected": {
+      "status": 201,
+      "fields": [
+        "user_id",
+        "email",
+        "created_at"
+      ]
+    }
+  },
+  {
+    "name_test": "SQL-инъекция в email сохраняется как обычный текст",
+    "email": "qa'or'1'='1_{{unique_id}}@example.org",
+    "password": "password",
+    "expected": {
+      "status": 201,
+      "fields": [
+        "user_id",
+        "email",
+        "created_at"
+      ]
+    }
+  }
+]

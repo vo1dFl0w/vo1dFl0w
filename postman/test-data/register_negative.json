@@ -1,0 +1,92 @@
+[
+  {
+    "name_test": "Email уже занят",
+    "email": "{{test_user_email}}",
+    "password": "password",
+    "expected": {
+      "status": 409,
+      "error": "email already exists"
+    }
+  },
+  {
+    "name_test": "Email без @",
+    "email": "userexample.org",
+    "password": "password",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Домен email без точки",
+    "email": "user@exampleorg",
+    "password": "password",
+    "expected": {
+      "status": 400,
+      "error": "invalid email"
+    }
+  },
+  {
+    "name_test": "Email с пробелом",
+    "email": "us er@example.org",
+    "password": "password",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Пустой email",
+    "email": "",
+    "password": "password",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Email = null",
+    "email": null,
+    "password": "password",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Email числом",
+    "email": 12345,
+    "password": "password",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Пароль 7 символов",
+    "email": "user@example.org",
+    "password": "aaaaaaa",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Пароль 101 символ",
+    "email": "user@example.org",
+    "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Пустой пароль",
+    "email": "user@example.org",
+    "password": "",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Пароль = null",
+    "email": "user@example.org",
+    "password": null,
+    "expected": {
+      "status": 400
+    }
+  }
+]

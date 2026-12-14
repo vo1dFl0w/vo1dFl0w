@@ -1,0 +1,37 @@
+[
+  {
+    "name_test": "Нет заголовка Authorization",
+    "authorization": null,
+    "expected": {
+      "status": 401
+    }
+  },
+  {
+    "name_test": "Произвольная строка вместо токена",
+    "authorization": "Bearer wrong_access_token",
+    "expected": {
+      "status": 401
+    }
+  },
+  {
+    "name_test": "JWT с чужой подписью",
+    "authorization": "Bearer {{forged_jwt}}",
+    "expected": {
+      "status": 401
+    }
+  },
+  {
+    "name_test": "JWT без подписи (alg=none)",
+    "authorization": "Bearer {{unsigned_jwt}}",
+    "expected": {
+      "status": 401
+    }
+  },
+  {
+    "name_test": "Действующий токен со схемой Basic",
+    "authorization": "Basic {{access_token}}",
+    "expected": {
+      "status": 401
+    }
+  }
+]

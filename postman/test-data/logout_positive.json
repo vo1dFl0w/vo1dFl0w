@@ -1,0 +1,24 @@
+[
+  {
+    "name_test": "Действующий токен",
+    "is_smoke": true,
+    "refresh_token": "{{session_refresh_token}}",
+    "expected": {
+      "status": 204
+    }
+  },
+  {
+    "name_test": "Повторный выход с тем же токеном",
+    "refresh_token": "{{session_refresh_token}}",
+    "expected": {
+      "status": 204
+    }
+  },
+  {
+    "name_test": "Несуществующий токен",
+    "refresh_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expected": {
+      "status": 204
+    }
+  }
+]

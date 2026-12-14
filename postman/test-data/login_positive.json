@@ -1,0 +1,25 @@
+[
+  {
+    "name_test": "Зарегистрированный пользователь",
+    "is_smoke": true,
+    "email": "{{test_user_email}}",
+    "password": "{{test_user_password}}",
+    "expected": {
+      "status": 200,
+      "fields": [
+        "access_token"
+      ]
+    }
+  },
+  {
+    "name_test": "Повторный вход того же пользователя",
+    "email": "{{test_user_email}}",
+    "password": "{{test_user_password}}",
+    "expected": {
+      "status": 200,
+      "fields": [
+        "access_token"
+      ]
+    }
+  }
+]

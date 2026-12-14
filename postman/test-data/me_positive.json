@@ -1,0 +1,27 @@
+[
+  {
+    "name_test": "Действующий access_token",
+    "is_smoke": true,
+    "authorization": "Bearer {{access_token}}",
+    "expected": {
+      "status": 200,
+      "fields": [
+        "user_id",
+        "email",
+        "created_at"
+      ]
+    }
+  },
+  {
+    "name_test": "Повторный запрос с тем же access_token",
+    "authorization": "Bearer {{access_token}}",
+    "expected": {
+      "status": 200,
+      "fields": [
+        "user_id",
+        "email",
+        "created_at"
+      ]
+    }
+  }
+]

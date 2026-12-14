@@ -1,0 +1,9 @@
+[
+  {
+    "name_test": "Нет cookie refresh_token",
+    "refresh_token": null,
+    "expected": {
+      "status": 400
+    }
+  }
+]

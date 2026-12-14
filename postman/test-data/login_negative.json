@@ -1,0 +1,98 @@
+[
+  {
+    "name_test": "Неверный пароль",
+    "email": "{{test_user_email}}",
+    "password": "wrongpassword",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "Несуществующий email",
+    "email": "no_{{unique_id}}@example.org",
+    "password": "{{test_user_password}}",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "Домен email без точки",
+    "email": "user@exampleorg",
+    "password": "{{test_user_password}}",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "Пустой пароль",
+    "email": "{{test_user_email}}",
+    "password": "",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "Пароль 7 символов",
+    "email": "{{test_user_email}}",
+    "password": "aaaaaaa",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "Пароль 101 символ",
+    "email": "{{test_user_email}}",
+    "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "SQL-инъекция в email",
+    "email": "x'or'1'='1@example.org",
+    "password": "{{test_user_password}}",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "SQL-инъекция в пароле",
+    "email": "{{test_user_email}}",
+    "password": "' OR '1'='1",
+    "expected": {
+      "status": 401,
+      "error": "wrong email or password"
+    }
+  },
+  {
+    "name_test": "Email без @",
+    "email": "userexample.org",
+    "password": "{{test_user_password}}",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Пустой email",
+    "email": "",
+    "password": "{{test_user_password}}",
+    "expected": {
+      "status": 400
+    }
+  },
+  {
+    "name_test": "Пароль = null",
+    "email": "{{test_user_email}}",
+    "password": null,
+    "expected": {
+      "status": 400
+    }
+  }
+]

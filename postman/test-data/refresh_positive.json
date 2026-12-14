@@ -1,0 +1,23 @@
+[
+  {
+    "name_test": "Токен, полученный при входе",
+    "is_smoke": true,
+    "refresh_token": "{{session_refresh_token}}",
+    "expected": {
+      "status": 200,
+      "fields": [
+        "access_token"
+      ]
+    }
+  },
+  {
+    "name_test": "Токен, полученный при предыдущем обновлении",
+    "refresh_token": "{{session_refresh_token}}",
+    "expected": {
+      "status": 200,
+      "fields": [
+        "access_token"
+      ]
+    }
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "name_test": "Уже использованный токен",
+    "refresh_token": "{{used_refresh_token}}",
+    "expected": {
+      "status": 401,
+      "error": "invalid or expired refresh token"
+    }
+  },
+  {
+    "name_test": "Токен после выхода из системы",
+    "refresh_token": "{{revoked_refresh_token}}",
+    "expected": {
+      "status": 401,
+      "error": "invalid or expired refresh token"
+    }
+  },
+  {
+    "name_test": "Несуществующий токен",
+    "refresh_token": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expected": {
+      "status": 401,
+      "error": "invalid or expired refresh token"
+    }
+  },
+  {
+    "name_test": "Нет cookie refresh_token",
+    "refresh_token": null,
+    "expected": {
+      "status": 400
+    }
+  }
+]
