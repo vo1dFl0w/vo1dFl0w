@@ -11,6 +11,7 @@
 | [Тест-кейсы](test-cases/README.md) | Кейсы (26) для REST API авторизации: регистрация, вход, токены, выход |
 | [Postman-коллекции](postman/README.md) | Функциональные и data-driven тесты, кейсы вынесены в JSON |
 | [Баг-репорты](bug-reports/README.md) | Примеры из коммерческой практики, данные обезличены |
+| [SQL](sql/README.md) | SQL: Проверка расчётов API запросом в ClickHouse: CTE, JOIN, агрегаты |
 | [auth-service](https://github.com/vo1dFl0w/auth-service) | Мой сервис авторизации на Go с JWT и OAuth 2.0, который я здесь тестирую (в новой версии связан с сервисом [loyalty-card](https://github.com/vo1dFl0w/loyalty-card-service) через Kafka) |
 | autotests | Автотесты на go (Оформление in progress...) |
 
